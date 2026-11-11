@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +8,6 @@
     <title>Person | CBRA</title>
 
     <link rel="stylesheet" href="css/style.css">
-
     <link rel="icon" type="image/png" href="images/cbra-icon2.png">
 </head>
 
@@ -25,39 +25,28 @@
         <a href="about.html">About</a>
     </nav>
 
-    <!-- Admin authentication controls are created here by person.js -->
     <div id="cbra-person-auth-controls"></div>
 </header>
 
 <main>
 
-    <!-- Loading -->
     <section id="person-loading">
         <p>Loading person...</p>
     </section>
 
-    <!-- Error -->
     <section id="person-error" style="display: none;">
-
         <h2>Person Not Found</h2>
-
         <p id="person-error-message">
             This person could not be found.
         </p>
-
         <a href="archive.html">Return to Archive</a>
-
     </section>
 
-    <!-- Person Profile -->
     <section id="person-profile" style="display: none;">
 
         <div class="case-header">
-
             <h2 id="person-name"></h2>
-
             <p id="person-basic-info"></p>
-
         </div>
 
         <!-- Personal Information -->
@@ -86,6 +75,27 @@
 
         </section>
 
+        <!-- Known Aliases -->
+        <section class="case-section" id="person-aliases-section">
+
+            <h2>Known Aliases</h2>
+
+            <p class="alias-description">
+                Other names, aliases, and alternate identities
+                documented in connection with this individual.
+            </p>
+
+            <div id="person-aliases">
+
+                <p>No known aliases documented.</p>
+
+            </div>
+
+            <!-- Admin alias controls created by person.js -->
+            <div id="person-alias-admin"></div>
+
+        </section>
+
         <!-- Cases -->
         <section class="case-section">
 
@@ -103,11 +113,9 @@
             <h2>Mental Health &amp; Behavioral Information</h2>
 
             <div id="person-mental-health">
-
                 <p>
                     No mental health or behavioral information available.
                 </p>
-
             </div>
 
         </section>
@@ -118,9 +126,7 @@
             <h2>Mugshots and Court Images</h2>
 
             <div id="person-mugshots">
-
                 <p>No mugshots available.</p>
-
             </div>
 
         </section>
@@ -131,9 +137,7 @@
             <h2>Court Records &amp; Documents</h2>
 
             <div id="person-documents">
-
                 <p>No documents available.</p>
-
             </div>
 
         </section>
@@ -144,9 +148,7 @@
             <h2>Sources</h2>
 
             <div id="person-sources">
-
                 <p>No sources available.</p>
-
             </div>
 
         </section>
@@ -156,15 +158,10 @@
 </main>
 
 <footer>
-
     <p>Criminal Behavior Research Archive</p>
-
 </footer>
 
-<!-- Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<!-- Person Page JavaScript -->
 <script src="js/person.js"></script>
 
 </body>

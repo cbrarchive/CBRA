@@ -269,7 +269,9 @@ function removeAdminInterface() {
 
         "person-source-form",
 
-        "mental-health-document-form"
+        "mental-health-document-form",
+
+        "person-alias-form"
 
     ];
 
@@ -742,7 +744,9 @@ async function loadPerson() {
 
             loadPersonSources(personId),
 
-            loadPersonMentalHealth(personId)
+            loadPersonMentalHealth(personId),
+
+            loadPersonAliases(personId)
 
         ]);
 
@@ -5472,6 +5476,327 @@ async function deleteMentalHealthDocument(
     );
 
 }
+
+
+// ============================================================
+// KNOWN ALIASES
+// ============================================================
+
+// Load and display aliases
+async function loadPersonAliases(personId) {
+    const container = document.getElementById("person-aliases");
+    const adminContainer = document.getElementById("person-alias-admin");
+
+    if (!container) return;
+
+    if (adminContainer) {
+        adminContainer.innerHTML = "";
+
+        if (CBRA_IS_ADMIN) {
+            const addButton = document.createElement("button");
+            addButton.type = "button";
+            addButton.textContent = "Add Alias";
+            addButton.className = "cbra-admin-only";
+
+            addButton.addEventListener("click", function () {
+                showPersonAliasForm();
+            });
+
+            adminContainer.appendChild(addButton);
+        }
+    }
+
+    const { data, error } = await supabaseClient
+        .from("person_aliases")
+        .select("id, person_id, alias, alias_type, source, notes")
+        .eq("person_id", personId)
+        .order("alias", { ascending: true });
+
+    if (error) {
+        console.error("Error loading aliases:", error);
+        container.innerHTML = "<p>Unable to load known aliases.</p>";
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        container.innerHTML = "<p>No known aliases documented.</p>";
+        return;
+    }
+
+    container.innerHTML = "";
+
+    data.forEach(function (alias) {
+        const article = document.createElement("article");
+        article.className = "person-alias-card";
+
+        article.innerHTML = `
+            <h3>${escapeHtml(alias.alias)}</h3>
+
+            ${alias.alias_type ? `
+                <p>
+                    <strong>Type:</strong>
+                    ${escapeHtml(alias.alias_type)}
+                </p>
+            ` : ""}
+
+            ${alias.source ? `
+                <p>
+                    <strong>Source:</strong>
+                    ${escapeHtml(alias.source)}
+                </p>
+            ` : ""}
+
+            ${alias.notes ? `
+                <p>${escapeHtml(alias.notes)}</p>
+            ` : ""}
+
+            ${CBRA_IS_ADMIN ? `
+                <div class="cbra-admin-only">
+                    <button type="button" class="edit-alias-button">
+                        Edit
+                    </button>
+
+                    <button type="button" class="delete-alias-button">
+                        Delete
+                    </button>
+                </div>
+            ` : ""}
+        `;
+
+        if (CBRA_IS_ADMIN) {
+            article.querySelector(".edit-alias-button")
+                .addEventListener("click", function () {
+                    editPersonAlias(alias.id);
+                });
+
+            article.querySelector(".delete-alias-button")
+                .addEventListener("click", function () {
+                    deletePersonAlias(alias.id);
+                });
+        }
+
+        container.appendChild(article);
+    });
+}
+
+
+// Show Add / Edit Alias Form
+function showPersonAliasForm(aliasData = null) {
+    if (!CBRA_IS_ADMIN) return;
+
+    const existing = document.getElementById("person-alias-form");
+
+    if (existing) existing.remove();
+
+    const form = document.createElement("form");
+    form.id = "person-alias-form";
+    form.className = "cbra-admin-only";
+
+    form.innerHTML = `
+        <h3>${aliasData ? "Edit Alias" : "Add Known Alias"}</h3>
+
+        <label for="person-alias-name">
+            <strong>Alias</strong>
+        </label>
+        <br>
+
+        <input
+            type="text"
+            id="person-alias-name"
+            value="${escapeHtml(aliasData?.alias || "")}"
+            required
+        >
+
+        <br><br>
+
+        <label for="person-alias-type">
+            <strong>Alias Type</strong>
+        </label>
+        <br>
+
+        <select id="person-alias-type">
+            <option value="AKA">AKA (Also Known As)</option>
+            <option value="FKA">FKA (Formerly Known As)</option>
+            <option value="Nickname">Nickname</option>
+            <option value="Pseudonym">Pseudonym</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <br><br>
+
+        <label for="person-alias-source">
+            <strong>Source</strong>
+        </label>
+        <br>
+
+        <input
+            type="text"
+            id="person-alias-source"
+            value="${escapeHtml(aliasData?.source || "")}"
+            placeholder="Where was this alias documented?"
+        >
+
+        <br><br>
+
+        <label for="person-alias-notes">
+            <strong>Notes</strong>
+        </label>
+        <br>
+
+        <textarea
+            id="person-alias-notes"
+            rows="4"
+        >${escapeHtml(aliasData?.notes || "")}</textarea>
+
+        <br><br>
+
+        <button type="submit">
+            ${aliasData ? "Save Changes" : "Add Alias"}
+        </button>
+
+        <button type="button" id="cancel-person-alias">
+            Cancel
+        </button>
+
+        <p id="person-alias-message"></p>
+    `;
+
+    const typeElement = form.querySelector("#person-alias-type");
+
+    if (aliasData?.alias_type) {
+        typeElement.value = aliasData.alias_type;
+
+        if (typeElement.value !== aliasData.alias_type) {
+            const option = document.createElement("option");
+            option.value = aliasData.alias_type;
+            option.textContent = aliasData.alias_type;
+            typeElement.appendChild(option);
+            typeElement.value = aliasData.alias_type;
+        }
+    }
+
+    const adminContainer = document.getElementById("person-alias-admin");
+
+    if (!adminContainer) return;
+
+    adminContainer.appendChild(form);
+
+    form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        await savePersonAlias(aliasData?.id || null);
+    });
+
+    document.getElementById("cancel-person-alias")
+        .addEventListener("click", function () {
+            form.remove();
+        });
+}
+
+
+// Save Alias
+async function savePersonAlias(aliasId = null) {
+    if (!CBRA_IS_ADMIN) return;
+
+    const personId = getPersonId();
+
+    const aliasElement = document.getElementById("person-alias-name");
+    const typeElement = document.getElementById("person-alias-type");
+    const sourceElement = document.getElementById("person-alias-source");
+    const notesElement = document.getElementById("person-alias-notes");
+    const message = document.getElementById("person-alias-message");
+
+    if (!aliasElement || !typeElement || !sourceElement || !notesElement || !message) {
+        return;
+    }
+
+    const alias = aliasElement.value.trim();
+
+    if (!alias) {
+        message.textContent = "Alias is required.";
+        message.style.color = "red";
+        return;
+    }
+
+    const record = {
+        person_id: personId,
+        alias: alias,
+        alias_type: typeElement.value || "AKA",
+        source: sourceElement.value.trim() || null,
+        notes: notesElement.value.trim() || null,
+        updated_at: new Date().toISOString()
+    };
+
+    message.textContent = "Saving...";
+
+    let error;
+
+    if (aliasId) {
+        ({ error } = await supabaseClient
+            .from("person_aliases")
+            .update(record)
+            .eq("id", aliasId)
+            .eq("person_id", personId));
+    } else {
+        ({ error } = await supabaseClient
+            .from("person_aliases")
+            .insert(record));
+    }
+
+    if (error) {
+        console.error("Error saving alias:", error);
+        message.textContent = "Could not save alias: " + error.message;
+        message.style.color = "red";
+        return;
+    }
+
+    await loadPersonAliases(personId);
+}
+
+
+// Edit Alias
+async function editPersonAlias(aliasId) {
+    if (!CBRA_IS_ADMIN) return;
+
+    const { data, error } = await supabaseClient
+        .from("person_aliases")
+        .select("*")
+        .eq("id", aliasId)
+        .eq("person_id", getPersonId())
+        .single();
+
+    if (error) {
+        console.error("Error loading alias:", error);
+        alert("Could not load alias: " + error.message);
+        return;
+    }
+
+    showPersonAliasForm(data);
+}
+
+
+// Delete Alias
+async function deletePersonAlias(aliasId) {
+    if (!CBRA_IS_ADMIN) return;
+
+    if (!confirm("Are you sure you want to delete this alias?")) {
+        return;
+    }
+
+    const { error } = await supabaseClient
+        .from("person_aliases")
+        .delete()
+        .eq("id", aliasId)
+        .eq("person_id", getPersonId());
+
+    if (error) {
+        console.error("Error deleting alias:", error);
+        alert("Could not delete alias: " + error.message);
+        return;
+    }
+
+    await loadPersonAliases(getPersonId());
+}
+
 
 
 // ============================================================
