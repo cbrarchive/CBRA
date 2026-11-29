@@ -692,6 +692,7 @@ async function loadCase() {
    LOAD PEOPLE
    ========================================= */
 
+
 async function loadPeople() {
 
     const container =
@@ -709,6 +710,7 @@ async function loadPeople() {
             .from("case_people")
             .select(`
                 role,
+                relation_involvement,
                 person:people (
                     id,
                     display_name,
@@ -874,6 +876,22 @@ async function loadPeople() {
                                 "—"
                             )}
                         </p>
+
+                        <div class="person-involvement">
+
+                            <h4>Relation / Involvement</h4>
+
+                            <p>
+                                ${
+                                    item.relation_involvement
+                                        ? escapeHTML(
+                                            item.relation_involvement
+                                        )
+                                        : "Not documented."
+                                }
+                            </p>
+
+                        </div>
 
                     </div>
                 `;
