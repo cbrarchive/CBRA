@@ -883,6 +883,20 @@ function createPeopleManagementForm() {
 
                     </div>
 
+                    <div class="form-group">
+
+                        <label for="existing-person-involvement">
+                            Relation / Involvement
+                        </label>
+
+                        <textarea
+                            id="existing-person-involvement"
+                            placeholder="Describe their relationship or involvement in this case."
+                            rows="3"
+                        ></textarea>
+
+                    </div>
+
 
                     <div class="form-group">
 
@@ -1048,6 +1062,20 @@ function createPeopleManagementForm() {
                             id="new-person-role"
                             placeholder="Example: Defendant"
                         >
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="new-person-involvement">
+                            Relation / Involvement
+                        </label>
+
+                        <textarea
+                            id="new-person-involvement"
+                            placeholder="Describe their relationship or involvement in this case."
+                            rows="3"
+                        ></textarea>
 
                     </div>
 
@@ -1350,6 +1378,11 @@ async function addExistingPerson(event) {
             "existing-person-role"
         );
 
+    const relationInvolvement =
+        document.getElementById(
+            "existing-person-involvement"
+        )?.value.trim() || null;    
+
 
     const primarySelector =
         document.getElementById(
@@ -1401,7 +1434,10 @@ async function addExistingPerson(event) {
                     personId,
 
                 role:
-                    role
+                    role,
+
+                relation_involvement:
+                    relationInvolvement
             })
             .select()
             .single();
@@ -1591,6 +1627,11 @@ async function createPerson(event) {
             "new-person-role"
         );
 
+    const relationInvolvement =
+        document.getElementById(
+            "new-person-involvement"
+        )?.value.trim() || null;
+
 
     const primarySelector =
         document.getElementById(
@@ -1720,7 +1761,11 @@ async function createPerson(event) {
                     person.id,
 
                 role:
-                    role
+                    role,
+
+                relation_involvement:
+                    relationInvolvement
+
             })
             .select()
             .single();
@@ -1953,6 +1998,7 @@ async function loadPeople(caseId) {
                 case_id,
                 person_id,
                 role,
+                relation_involvement,
                 people (
                     id,
                     display_name,
@@ -2196,6 +2242,20 @@ async function renderCasePerson(
     info.appendChild(
         role
     );
+
+    /* RELATION / INVOLVEMENT */
+
+    const involvement =
+        document.createElement("p");
+
+    involvement.innerHTML =
+        "<strong>Relation / Involvement:</strong> " +
+        escapeHTML(
+            entry.relation_involvement ||
+            "Not documented."
+        );
+
+    info.appendChild(involvement);
 
 
     /* AGE */
