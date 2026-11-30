@@ -2530,6 +2530,162 @@ async function renderCasePerson(
     );
 
 
+        /* =========================================
+        EDIT RELATION / INVOLVEMENT
+        ========================================= */
+
+    async function openInvolvementEditor(entry) {
+
+        const existing =
+            document.getElementById(
+                "person-involvement-editor"
+            );
+
+        if (existing) {
+            existing.remove();
+        }
+
+        const editor =
+            document.createElement("div");
+
+        editor.id =
+            "person-involvement-editor";
+
+        editor.className =
+            "management-card";
+
+        const heading =
+            document.createElement("h4");
+
+        heading.textContent =
+            "Edit Relation / Involvement";
+
+        const personName =
+            document.createElement("p");
+
+        personName.textContent =
+            entry.people?.display_name || "Person";
+
+        const textarea =
+            document.createElement("textarea");
+
+        textarea.value =
+            entry.relation_involvement || "";
+
+        textarea.rows = 5;
+
+        textarea.placeholder =
+            "Describe their relationship or involvement in this case.";
+
+        textarea.style.width = "100%";
+
+        const saveButton =
+            document.createElement("button");
+
+        saveButton.type = "button";
+
+        saveButton.textContent =
+            "Save Changes";
+
+        saveButton.className =
+            "primary-button";
+
+        saveButton.addEventListener(
+            "click",
+            async function() {
+
+                saveButton.disabled = true;
+
+                saveButton.textContent =
+                    "Saving...";
+
+                const {
+                    error
+                } =
+                    await peopleSupabase
+                        .from("case_people")
+                        .update({
+                            relation_involvement:
+                                textarea.value.trim() || null
+                        })
+                        .eq(
+                            "id",
+                            entry.id
+                        );
+
+                if (error) {
+
+                    console.error(
+                        "Error updating involvement:",
+                        error
+                    );
+
+                    alert(
+                        "Unable to save involvement:\n\n" +
+                        error.message
+                    );
+
+                    saveButton.disabled = false;
+
+                    saveButton.textContent =
+                        "Save Changes";
+
+                    return;
+                }
+
+                editor.remove();
+
+                await loadPeople(entry.case_id);
+
+            }
+        );
+
+        const cancelButton =
+            document.createElement("button");
+
+        cancelButton.type = "button";
+
+        cancelButton.textContent =
+            "Cancel";
+
+        cancelButton.className =
+            "secondary-button";
+
+        cancelButton.addEventListener(
+            "click",
+            function() {
+
+                editor.remove();
+
+            }
+        );
+
+        const actions =
+            document.createElement("div");
+
+        actions.className =
+            "form-actions";
+
+        actions.appendChild(saveButton);
+        actions.appendChild(cancelButton);
+
+        editor.appendChild(heading);
+        editor.appendChild(personName);
+        editor.appendChild(textarea);
+        editor.appendChild(actions);
+
+        casePeopleList.insertBefore(
+            editor,
+            casePeopleList.children[1] || null
+        );
+
+        editor.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+
+    }
+
     /* EDIT CHARGES */
 
     const editButton =
@@ -2559,6 +2715,26 @@ async function renderCasePerson(
         }
     );
 
+        
+    /* EDIT INVOLVEMENT */
+
+    const editInvolvementButton =
+        document.createElement("button");
+
+    editInvolvementButton.type =
+        "button";
+
+    editInvolvementButton.textContent =
+        "Edit Involvement";
+
+    editInvolvementButton.addEventListener(
+        "click",
+        function() {
+
+            openInvolvementEditor(entry);
+
+        }
+    );
 
     /* REMOVE PERSON */
 
@@ -2599,6 +2775,10 @@ async function renderCasePerson(
 
     buttons.appendChild(
         editButton
+    );
+
+    buttons.appendChild(
+        editInvolvementButton
     );
 
 
