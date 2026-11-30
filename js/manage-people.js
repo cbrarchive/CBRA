@@ -3532,3 +3532,6 @@ window.openPersonChargeEditor =
 
 window.savePersonCharges =
     savePersonCharges;
+
+ window.openInvolvementEditor =
+    openInvolvementEditor   
